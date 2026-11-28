@@ -1,5 +1,6 @@
 import sys
 from db import verify_connection
+from pipeline.load import *
 from utilities import *
 from pipeline import *
 from config import *
@@ -8,20 +9,22 @@ def initialize_pipeline():
     """Starts up the ETL pipeline."""
     clear_screen()
     if not(os.path.exists(LOG_FILE_PATH)):
-        inti_logger("Initializing Program for the first time.", LOG_FILE_PATH, "INFO")
+        inti_logger("Initializing the ETL pipeline for the first time.", LOG_FILE_PATH, "INFO")
     else:
-        inti_logger("Initializing Program.", LOG_FILE_PATH, "INFO")
+        inti_logger("Initializing the ETL pipeline.", LOG_FILE_PATH, "INFO")
     # Grabs only the dataframe
+    inti_logger("Extracting the mission data API urls.", LOG_FILE_PATH, "INFO")
     _, mission_df = extract_master_list()
     # Grabs only the dictionary
     mission_api_urls, _ = extract_master_list()
-    #print(f"{mission_df}")
-    # TODO finish this function
-    #mission_df = transform_mission_index_df(mission_df)
-    clean_file_path = transform_mission_index(mission_api_urls)
-    print(f"{clean_file_path}")
-    # TODO create and wire in the load module.
-
+    inti_logger("Successfully extracted the mission data API urls. Initializing the transformation phase.", LOG_FILE_PATH, "INFO")
+    # Stores the Tranformed data as a json file
+    transform_mission_index(mission_api_urls)
+    # Stores the transformed dataframe as a cleaned data frame
+    cleaned_df = transform_mission_index_df(mission_df) # cleaned_df, "mission urls",
+    inti_logger("Successfully transformed the data. Starting the loading phase.", LOG_FILE_PATH, "INFO")
+    load_df_to_psql(cleaned_df, "mission api urls", db_name, db_user, db_password, db_host, db_port)
+    inti_logger("Successfully loaded the data into the database.", LOG_FILE_PATH, "INFO")
 
 def main():
     """Starts up the program loop."""
