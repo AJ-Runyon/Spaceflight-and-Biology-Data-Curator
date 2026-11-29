@@ -1,6 +1,5 @@
 import sys
 from db import verify_connection
-from pipeline.load import *
 from utilities import *
 from pipeline import *
 from config import *
@@ -18,7 +17,7 @@ def initialize_pipeline():
     # Grabs only the dictionary
     mission_api_urls, _ = extract_master_list()
     inti_logger("Successfully extracted the mission data API urls. Initializing the transformation phase.", LOG_FILE_PATH, "INFO")
-    # Stores the Tranformed data as a json file
+    # Stores the Tranformed data as a Json file
     transform_mission_index(mission_api_urls)
     # Stores the transformed dataframe as a cleaned data frame
     cleaned_df = transform_mission_index_df(mission_df) # cleaned_df, "mission urls",

@@ -8,7 +8,7 @@ from pathlib import Path
 import pandas as pd
 
 
-def extract_master_list(index_url: str = config.MISSIONS_INDEX_URL, output_path: Path = config.INDEX_FILE) -> Path:
+def extract_master_list(index_url: str = config.MISSIONS_INDEX_URL, output_path: Path = config.INDEX_FILE) -> tuple[Path, pd.DataFrame]:
     """
     Extracts a json of all the missions from OSDR with the API urls and their mission titles as messy data.
 
