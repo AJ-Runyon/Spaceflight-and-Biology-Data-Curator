@@ -51,3 +51,120 @@ def transform_mission_index_df(mission_index_df: pd.DataFrame) -> pd.DataFrame:
     )
 
     return df
+
+def _extract_url_slug(value: str | None) -> str | None:
+    """Extract the decoded trailing identifier from an OSDR API URL."""
+    if not value or not isinstance(value, str):
+        return None
+    cleaned = value.strip().rstrip("/")
+    if "/" in cleaned:
+        return unquote(cleaned.split("/")[-1])
+    return cleaned
+
+def _extract_id_list(items: list | None, key: str) -> list[str]:
+    """Flatten OSDR lists like [{'payload': 'https://.../SLS-1'}] into ['SLS-1']."""
+    if not isinstance(items, list):
+        return []
+    ids = []
+    for item in items:
+        if isinstance(item, dict):
+            raw = item.get(key) or next(iter(item.values()), None)
+        else:
+            raw = item
+        slug = _extract_url_slug(raw)
+        if slug and slug not in ids:
+            ids.append(slug)
+    return ids
+
+def _clean_text(value: str | None) -> str | None:
+    """Collapse newlines/extra spaces and fix spaces after hyphens (e.g. 'Morey- Holton')."""
+    if not value or not isinstance(value, str):
+        return None
+    text = re.sub(r"\s+", " ", value).strip()
+    text = re.sub(r"-\s+", "-", text)
+    return text or None
+
+
+def _clean_people(people: list | None) -> list[dict]:
+    """Flatten, clean, and deduplicate associated_people by person ID (merging multiple roles)."""
+    if not isinstance(people, list):
+        return []
+
+    merged: dict[str, dict] = {}
+    for entry in people:
+        if not isinstance(entry, dict):
+            continue
+
+        person = entry.get("person") or {}
+        person_id = person.get("id")
+        first = _clean_text(person.get("firstName")) or ""
+        middle = _clean_text(person.get("middleName")) or ""
+        last = _clean_text(person.get("lastName")) or ""
+        full_name = " ".join(part for part in (first, middle, last) if part) or None
+
+        institution = _clean_text(entry.get("institution"))
+        roles = [r.strip() for r in (entry.get("roles") or []) if isinstance(r, str) and r.strip()]
+        email = _clean_text(person.get("emailAddress"))
+        phone = _clean_text(person.get("phone"))
+
+        dedupe_key = person_id or f"{full_name}|{institution}"
+
+        if dedupe_key in merged:
+            # Merge additional roles for the same person without duplicates
+            existing_roles = merged[dedupe_key]["roles"]
+            for role in roles:
+                if role not in existing_roles:
+                    existing_roles.append(role)
+        else:
+            merged[dedupe_key] = {
+                "person_id": person_id,
+                "full_name": full_name,
+                "institution": institution,
+                "roles": roles,
+                "email": email,
+                "phone": phone,
+            }
+
+    return list(merged.values())
+
+
+def transform_mission_data(df: pd.DataFrame) -> pd.DataFrame:
+    """Clean and normalize raw OSDR mission data into an analysis-ready DataFrame."""
+    if df.empty:
+        return df.copy()
+
+    cleaned = df.copy()
+
+    # 1. Clean core text fields
+    for col in ("mission_identifier", "mission_title", "mission_description"):
+        if col in cleaned.columns:
+            cleaned[col] = cleaned[col].apply(_clean_text)
+
+    # 2. Parse dates and calculate mission duration
+    cleaned["start_date"] = pd.to_datetime(cleaned["start_date"], errors="coerce")
+    cleaned["end_date"] = pd.to_datetime(cleaned["end_date"], errors="coerce")
+    cleaned["duration_days"] = (cleaned["end_date"] - cleaned["start_date"]).dt.days
+    cleaned["created_at"] = pd.to_datetime(cleaned["created_at"], utc=True, errors="coerce")
+
+    # 3. Extract vehicle name from API URL
+    cleaned["vehicle_name"] = cleaned["vehicle_name"].apply(_extract_url_slug)
+
+    # 4. Flatten nested URL lists into clean ID lists
+    cleaned["associated_payloads"] = cleaned["associated_payloads"].apply(
+        lambda x: _extract_id_list(x, "payload")
+    )
+    cleaned["associated_experiments"] = cleaned["associated_experiments"].apply(
+        lambda x: _extract_id_list(x, "experiment")
+    )
+    cleaned["associated_studies"] = cleaned["associated_studies"].apply(
+        lambda x: _extract_id_list(x, "study")
+    )
+    cleaned["associated_files"] = cleaned["associated_files"].apply(
+        lambda x: _extract_id_list(x, "file")
+    )
+
+    # 5. Clean & deduplicate people (dropping versionInfo noise)
+    cleaned["associated_people"] = cleaned["associated_people"].apply(_clean_people)
+    cleaned["people_count"] = cleaned["associated_people"].apply(len)
+
+    return cleaned
