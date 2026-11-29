@@ -27,7 +27,7 @@ db_user = os.getenv("DB_USER")
 db_password = os.getenv("DB_PASSWORD")
 
 # Sets the delay for API requests
-# DELAY: float = 0.3
+DELAY: float = 0.3
 
 LOG_FILE_PATH = "Log.json"
 

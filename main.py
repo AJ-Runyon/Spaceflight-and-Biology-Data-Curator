@@ -3,6 +3,7 @@ from db import verify_connection
 from utilities import *
 from pipeline import *
 from config import *
+import time
 
 def initialize_pipeline():
     """Starts up the ETL pipeline."""
@@ -24,6 +25,46 @@ def initialize_pipeline():
     inti_logger("Successfully transformed the data. Starting the loading phase.", LOG_FILE_PATH, "INFO")
     load_df_to_psql(cleaned_df, "mission api urls", db_name, db_user, db_password, db_host, db_port)
     inti_logger("Successfully loaded the data into the database.", LOG_FILE_PATH, "INFO")
+
+def get_mission_urls() -> list[str]:
+    file_path = (
+            Path(__file__).resolve().parent
+            / "data"
+            / "clean_missions"
+            / "clean_missions_index.json"
+    )
+    with open(file_path, "r", encoding="utf-8") as f:
+        mission_map = json.load(f)
+
+    return list(mission_map.values())
+
+def name_tk():
+    # Grabs a list of mission urls
+    mission_urls = get_mission_urls()
+    frames = []
+    failed_urls = []
+    # Loops through the list to extract and transforms the data.
+    for i, url in enumerate(mission_urls, start=1):
+        try:
+            raw_df = extract_mission_data(url)
+            frames.append(transform_mission_data(raw_df))
+            print(json.dumps(frames[-1].iloc[0].to_dict(), indent=2, default=str))
+        except requests.exceptions.HTTPError as e:
+            print(f"Skipping {url} (HTTP {e.response.status_code})")
+            failed_urls.append((url, e.response.status_code))
+        except Exception as e:
+            print(f"Failed for {url}: {e}")
+            failed_urls.append((url, str(e)))
+        finally:
+            if i < len(mission_urls):
+                time.sleep(DELAY)
+
+    all_missions_df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    print(f"Loaded {len(all_missions_df)} missions. Skipped {len(failed_urls)}.")
+    print(all_missions_df.info())
+    print(all_missions_df[["mission_identifier", "vehicle_name", "start_date", "duration_days", "people_count"]].head())
+
+
 
 def main():
     """Starts up the program loop."""
@@ -50,9 +91,14 @@ def main():
                 print("Exiting...")
                 running = False
                 sys.exit(0)
+            elif user_input == "4":
+                #clear_screen()
+                #mission_data = extract_mission_data("https://osdr.nasa.gov/geode-py/ws/api/mission/STS-40")
+                #print(f'{mission_data}')
+                name_tk()
             else:
                 clear_screen()
-                print("Invalid input. Please enter '1' or '2' or '3'.")
+                print("Invalid input. Please enter '1' or '2' or '3' or '4'.")
 
     except (KeyboardInterrupt, EOFError):
         clear_screen()
