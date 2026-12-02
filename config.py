@@ -6,12 +6,17 @@ import os
 from dotenv import load_dotenv
 
 # Sets the location of the raw, transformed, and loaded data
+DATA_DIR = Path("./data")
 RAW_DIR = Path("data/raw_missions")
 CLEAN_DIR = Path("data/clean_missions")
 
-# Sets the files for raw and clean mission index JSONs
+# Sets the directory for raw and clean mission index JSONs
 INDEX_FILE = RAW_DIR / "all_missions_index.json"
 CLEAN_INDEX_FILE = CLEAN_DIR / "clean_missions_index.json"
+
+# Sets the directory for the backups
+BACKUP_DIR = DATA_DIR / "/backups"
+BACKUP_EXTRACTION_FILE = BACKUP_DIR / "extracted_missions.json"
 
 # Sets the API url for OSDR mission data
 MISSIONS_INDEX_URL = "https://osdr.nasa.gov/geode-py/ws/api/missions"

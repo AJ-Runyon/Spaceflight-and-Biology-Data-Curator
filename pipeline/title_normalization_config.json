@@ -1,0 +1,35 @@
+{
+  "version": "1.0.0",
+  "unicode_form": "NFKC",
+  "noise_patterns": [
+    "\\[[^\\]]*\\]",
+    "\\([^)]*\\)"
+  ],
+  "junk_values": [
+    "",
+    "n/a",
+    "na",
+    "none",
+    "null",
+    "tbd",
+    "unknown",
+    "test"
+  ],
+  "abbreviations": {
+    "sr": "senior",
+    "jr": "junior",
+    "eng": "engineer",
+    "mgr": "manager",
+    "dir": "director",
+    "vp": "vice president",
+    "svp": "senior vice president",
+    "evp": "executive vice president",
+    "ops": "operations",
+    "dev": "developer",
+    "admin": "administrator",
+    "assoc": "associate",
+    "asst": "assistant",
+    "dept": "department",
+    "&": "and"
+  }
+}

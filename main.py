@@ -58,6 +58,7 @@ def name_tk():
         finally:
             if i < len(mission_urls):
                 time.sleep(DELAY)
+    # TODO Add backup function
 
     all_missions_df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
     print(f"Loaded {len(all_missions_df)} missions. Skipped {len(failed_urls)}.")

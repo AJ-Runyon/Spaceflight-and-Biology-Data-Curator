@@ -4,6 +4,11 @@ import json
 import re
 from pathlib import Path
 from urllib.parse import unquote
+import unicodedata
+from typing import Optional
+
+import utilities
+
 
 def transform_mission_index(input_path: Path = config.INDEX_FILE, output_path: Path = config.CLEAN_INDEX_FILE) -> Path:
     """
@@ -168,3 +173,33 @@ def transform_mission_data(df: pd.DataFrame) -> pd.DataFrame:
     cleaned["people_count"] = cleaned["associated_people"].apply(len)
 
     return cleaned
+
+def backup_raw_df(data: pd.DataFrame) -> None:
+    """
+    Takes in dataframe containing the extracted raw data and puts it into a json file to backup the data in its original form.
+    :param data: The dataframe containing the extracted raw data
+    :return: nothing
+    """
+    # Ensures the correct log message is sent
+    utilities.inti_logger("Starting the backup_raw_df function.", config.LOG_FILE_PATH, "INFO", "seconds")
+    # Ensures that the directory exists.
+    # TODO Refactor this in a way to not do this every time the function is run as this should only necessary once unless something goes seriously wrong. Things for later...
+    utilities.verify_directory(config.BACKUP_DIR)
+    utilities.inti_logger(f"Backing up {config.BACKUP_DIR}", config.LOG_FILE_PATH,"INFO", "seconds")
+    # Takes the dataframe object and converts it into a backup file.
+    # TODO Refactor this so that this function can be reused.
+    # consider using Parquet over Json to  preserves exact the schemas and dtypes. Json is lossy. Parquet writes faster, and takes up a fraction of the disk space compared to Json. Will do this after the MVP has been shipped.
+    data.to_json(
+        config.BACKUP_EXTRACTION_FILE,
+        orient="records",
+        date_format="iso",
+        indent=2,
+    )
+    utilities.inti_logger(f"Finished backing up {config.BACKUP_EXTRACTION_FILE} with the backup_raw_df function.", config.LOG_FILE_PATH, "INFO", "seconds")
+
+
+
+# TODO Finish
+def title_value_normalizer():
+
+    pass

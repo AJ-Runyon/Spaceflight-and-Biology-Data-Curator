@@ -82,7 +82,11 @@ def _scrape_wikipedia_wayback_summary(
 
 
 def extract_mission_data(mission_api_url: str) -> pd.DataFrame:
-    """Extracts mission data from the OSDR API and Wikipedia."""
+    """Extracts raw mission data from the OSDR API and scrapes the Wikipedia for any mission description associated with the mission.
+
+    :parameter: mission_api_url: The OSDR API URL
+    :return: A Pandas DataFrame containing the raw mission data.
+    """
     response = requests.get(
         mission_api_url, headers=config.HEADERS, timeout=20
     )
