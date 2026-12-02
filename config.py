@@ -15,7 +15,7 @@ INDEX_FILE = RAW_DIR / "all_missions_index.json"
 CLEAN_INDEX_FILE = CLEAN_DIR / "clean_missions_index.json"
 
 # Sets the directory for the backups
-BACKUP_DIR = DATA_DIR / "/backups"
+BACKUP_DIR = Path("data/backups")
 BACKUP_EXTRACTION_FILE = BACKUP_DIR / "extracted_missions.json"
 
 # Sets the API url for OSDR mission data

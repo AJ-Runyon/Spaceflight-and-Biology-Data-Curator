@@ -46,16 +46,25 @@ def name_tk():
     # Loops through the list to extract and transforms the data.
     for i, url in enumerate(mission_urls, start=1):
         try:
+            # Extracts data from the associated url
             raw_df = extract_mission_data(url)
+            # Backs up the extracted data
+            backup_raw_df(raw_df)
+            # Adds the data to a list so it can be transformed as a group.
             frames.append(transform_mission_data(raw_df))
-            print(json.dumps(frames[-1].iloc[0].to_dict(), indent=2, default=str))
+            # Displays the data for analysis and testing
+            #print(json.dumps(frames[-1].iloc[0].to_dict(), indent=2, default=str))
         except requests.exceptions.HTTPError as e:
+            # Ensures that the code will continue despite an HTTPError
             print(f"Skipping {url} (HTTP {e.response.status_code})")
+            inti_logger(f"Website would not let the program extract data from the following url:{url} . It was skipped. The site returned status code:{e.response.status_code}", LOG_FILE_PATH, "INFO")
             failed_urls.append((url, e.response.status_code))
         except Exception as e:
             print(f"Failed for {url}: {e}")
+            inti_logger(f"Failed data extraction for {url}: {e}", LOG_FILE_PATH, "INFO")
             failed_urls.append((url, str(e)))
         finally:
+            # Ensures that the loop ends and delays the next extraction to prevent overloading the severs.
             if i < len(mission_urls):
                 time.sleep(DELAY)
     # TODO Add backup function

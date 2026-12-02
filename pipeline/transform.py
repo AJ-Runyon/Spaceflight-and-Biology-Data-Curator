@@ -4,9 +4,6 @@ import json
 import re
 from pathlib import Path
 from urllib.parse import unquote
-import unicodedata
-from typing import Optional
-
 import utilities
 
 
@@ -176,27 +173,32 @@ def transform_mission_data(df: pd.DataFrame) -> pd.DataFrame:
 
 def backup_raw_df(data: pd.DataFrame) -> None:
     """
-    Takes in dataframe containing the extracted raw data and puts it into a json file to backup the data in its original form.
-    :param data: The dataframe containing the extracted raw data
-    :return: nothing
+    Appends the extracted raw dataframe to a standard JSON array backup file.
     """
-    # Ensures the correct log message is sent
     utilities.inti_logger("Starting the backup_raw_df function.", config.LOG_FILE_PATH, "INFO", "seconds")
-    # Ensures that the directory exists.
-    # TODO Refactor this in a way to not do this every time the function is run as this should only necessary once unless something goes seriously wrong. Things for later...
-    utilities.verify_directory(config.BACKUP_DIR)
-    utilities.inti_logger(f"Backing up {config.BACKUP_DIR}", config.LOG_FILE_PATH,"INFO", "seconds")
-    # Takes the dataframe object and converts it into a backup file.
-    # TODO Refactor this so that this function can be reused.
-    # consider using Parquet over Json to  preserves exact the schemas and dtypes. Json is lossy. Parquet writes faster, and takes up a fraction of the disk space compared to Json. Will do this after the MVP has been shipped.
-    data.to_json(
-        config.BACKUP_EXTRACTION_FILE,
-        orient="records",
-        date_format="iso",
-        indent=2,
-    )
-    utilities.inti_logger(f"Finished backing up {config.BACKUP_EXTRACTION_FILE} with the backup_raw_df function.", config.LOG_FILE_PATH, "INFO", "seconds")
 
+    #utilities.verify_directory(config.BACKUP_DIR)
+    # Resolve the exact absolute path and ensure its parent folder exists
+    file_path = Path(config.BACKUP_EXTRACTION_FILE).resolve()
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+
+    utilities.inti_logger(f"Backing up to {file_path}", config.LOG_FILE_PATH, "INFO", "seconds")
+
+    new_records = json.loads(data.to_json(orient="records", date_format="iso"))
+
+    existing_records = []
+    if file_path.exists() and file_path.stat().st_size > 0:
+        with open(file_path, "r", encoding="utf-8") as f:
+            existing_records = json.load(f)
+
+    # Make sure these lines are NOT indented under the `if` above
+    existing_records.extend(new_records)
+
+    with open(file_path, "w", encoding="utf-8") as f:
+        json.dump(existing_records, f, indent=2)
+
+    utilities.inti_logger(f"Finished backing up {file_path} ({len(existing_records)} total records).",
+                          config.LOG_FILE_PATH, "INFO", "seconds")
 
 
 # TODO Finish
